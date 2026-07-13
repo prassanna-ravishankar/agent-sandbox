@@ -55,6 +55,22 @@ class TestAsyncK8sHelperCreateSandboxClaim(unittest.IsolatedAsyncioTestCase):
         body = call_kwargs["body"]
         self.assertNotIn("lifecycle", body["spec"])
 
+    async def test_pod_annotations_included_in_manifest(self):
+        await self.helper.create_sandbox_claim(
+            "test-claim",
+            "test-template",
+            "test-namespace",
+            pod_annotations={"example.com/token": "secret"},
+        )
+
+        body = self.helper.custom_objects_api.create_namespaced_custom_object.call_args.kwargs[
+            "body"
+        ]
+        self.assertEqual(
+            body["spec"]["additionalPodMetadata"],
+            {"annotations": {"example.com/token": "secret"}},
+        )
+
     async def test_lifecycle_with_labels_and_annotations(self):
         lifecycle = {
             "shutdownTime": "2026-06-15T12:00:00Z",
